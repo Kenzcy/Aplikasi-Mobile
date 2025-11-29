@@ -1,0 +1,41 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "toko-kue-a10d9",
+          "appId": "1:244972048901:android:e2f0a6780668bb152ec26c",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "toko-kue-a10d9",
+          "configurations": {
+            "android": "1:244972048901:android:e2f0a6780668bb152ec26c",
+            "ios": "1:244972048901:ios:c254205ae26759312ec26c",
+            "web": "1:244972048901:web:fbf4efa02d07b0b12ec26c"
+          }
+        }
+      }
+    }
+  },
+  "hosting": {
+    "public": "public",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

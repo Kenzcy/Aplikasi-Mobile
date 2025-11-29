@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "244972048901",
+    "firebase_url": "https://toko-kue-a10d9-default-rtdb.firebaseio.com",
+    "project_id": "toko-kue-a10d9",
+    "storage_bucket": "toko-kue-a10d9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:244972048901:android:e2f0a6780668bb152ec26c",
+        "android_client_info": {
+          "package_name": "com.example.uidesign08"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD4l9HbmH4rimO2HK7MxETwWhqsKyzHIqw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
