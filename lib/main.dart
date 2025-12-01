@@ -46,12 +46,64 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        // AuthProvider dibuat terlebih dahulu
         ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => CartProvider()),
-        ChangeNotifierProvider(create: (_) => FavoritesProvider()),
+        
+        // Provider yang TIDAK bergantung pada AuthProvider
         ChangeNotifierProvider(create: (_) => PaymentProvider()),
-        ChangeNotifierProvider(create: (_) => DeliveryProvider()),
-        ChangeNotifierProvider(create: (_) => OrderProvider()),
+        
+        // Provider yang bergantung pada AuthProvider
+        ChangeNotifierProxyProvider<AuthProvider, CartProvider>(
+          create: (context) => CartProvider(
+            Provider.of<AuthProvider>(context, listen: false)
+          ),
+          update: (context, authProvider, cartProvider) {
+            if (cartProvider == null) {
+              return CartProvider(authProvider);
+            }
+            // Update jika diperlukan
+            return cartProvider;
+          },
+        ),
+        
+        ChangeNotifierProxyProvider<AuthProvider, FavoritesProvider>(
+          create: (context) => FavoritesProvider(
+            Provider.of<AuthProvider>(context, listen: false)
+          ),
+          update: (context, authProvider, favoritesProvider) {
+            if (favoritesProvider == null) {
+              return FavoritesProvider(authProvider);
+            }
+            // Update jika diperlukan
+            return favoritesProvider;
+          },
+        ),
+        
+        ChangeNotifierProxyProvider<AuthProvider, DeliveryProvider>(
+          create: (context) => DeliveryProvider(
+            Provider.of<AuthProvider>(context, listen: false)
+          ),
+          update: (context, authProvider, deliveryProvider) {
+            if (deliveryProvider == null) {
+              return DeliveryProvider(authProvider);
+            }
+            // Update jika diperlukan
+            return deliveryProvider;
+          },
+        ),
+        
+        ChangeNotifierProxyProvider<AuthProvider, OrderProvider>(
+          create: (context) => OrderProvider(
+            Provider.of<AuthProvider>(context, listen: false)
+          ),
+          update: (context, authProvider, orderProvider) {
+            if (orderProvider == null) {
+              return OrderProvider(authProvider);
+            }
+            // Update jika diperlukan
+            return orderProvider;
+          },
+        ),
       ],
       child: MaterialApp(
         title: 'Kenz Cake',
@@ -64,7 +116,7 @@ class MyApp extends StatelessWidget {
           '/': (context) => const SplashScreen(),
           '/home': (context) => const HomePage(),
           '/login': (context) => const LoginPage(),
-          '/signup': (context) => SignupPage(),
+          '/signup': (context) => const SignupPage(),
           '/walkthrough': (context) => const WalkthroughScreen(),
         },
       ),

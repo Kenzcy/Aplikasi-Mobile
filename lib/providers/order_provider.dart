@@ -3,11 +3,26 @@ import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 import 'package:kenz_cake/models/order.dart';
 import 'package:kenz_cake/models/cart_item.dart';
 import 'package:kenz_cake/models/delivery_address.dart';
+import 'package:kenz_cake/providers/auth_provider.dart';
 
 class OrderProvider with ChangeNotifier {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final AuthProvider _authProvider;
   List<Order> _orders = [];
   bool isLoading = false;
+
+  OrderProvider(this._authProvider) {
+    _authProvider.addListener(_onUserChanged);
+  }
+
+  void _onUserChanged() {
+    if (_authProvider.isAuthenticated && _authProvider.user != null) {
+      loadOrders(_authProvider.user!.uid);
+    } else {
+      _orders.clear();
+      notifyListeners();
+    }
+  }
 
   List<Order> get orders => _orders;
 

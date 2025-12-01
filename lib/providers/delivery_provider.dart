@@ -1,11 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:kenz_cake/models/delivery_address.dart';
 import 'package:kenz_cake/core/firebase_service.dart';
+import 'package:kenz_cake/providers/auth_provider.dart';
 
 class DeliveryProvider with ChangeNotifier {
   final FirebaseService _firebaseService = FirebaseService();
+  final AuthProvider _authProvider;
   List<DeliveryAddress> _deliveryAddresses = [];
   bool _isLoading = false;
+
+  DeliveryProvider(this._authProvider) {
+    _authProvider.addListener(_onUserChanged);
+  }
+
+  void _onUserChanged() {
+    if (_authProvider.isAuthenticated && _authProvider.user != null) {
+      loadDeliveryAddresses(_authProvider.user!.uid);
+    } else {
+      _deliveryAddresses.clear();
+      notifyListeners();
+    }
+  }
 
   List<DeliveryAddress> get deliveryAddresses => _deliveryAddresses;
   bool get isLoading => _isLoading;
@@ -60,7 +75,8 @@ class DeliveryProvider with ChangeNotifier {
           !_deliveryAddresses.any((address) => address.isDefault);
       if (wasDefault && _deliveryAddresses.isNotEmpty) {
         final newDefaultId = _deliveryAddresses.first.id;
-        await setDefaultAddress(newDefaultId, userId); // This will handle the update
+        await setDefaultAddress(
+            newDefaultId, userId); // This will handle the update
       } else {
         notifyListeners();
       }

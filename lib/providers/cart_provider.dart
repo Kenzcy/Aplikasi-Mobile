@@ -2,11 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:kenz_cake/models/cart_item.dart';
 import 'package:kenz_cake/data/items.dart';
 import 'package:kenz_cake/core/firebase_service.dart';
+import 'package:kenz_cake/providers/auth_provider.dart';
 
 class CartProvider with ChangeNotifier {
   final FirebaseService _firebaseService = FirebaseService();
+  final AuthProvider _authProvider;
   final Map<String, CartItem> _items = {};
   bool _isLoading = false;
+
+  CartProvider(this._authProvider) {
+    _authProvider.addListener(_onUserChanged);
+  }
+
+  void _onUserChanged() {
+    if (_authProvider.isAuthenticated && _authProvider.user != null) {
+      loadCart(_authProvider.user!.uid);
+    } else {
+      _items.clear();
+      notifyListeners();
+    }
+  }
 
   Map<String, CartItem> get items => _items;
   bool get isLoading => _isLoading;

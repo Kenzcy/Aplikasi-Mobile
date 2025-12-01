@@ -2,11 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:kenz_cake/data/items.dart';
 import 'package:kenz_cake/core/firebase_service.dart';
 import 'package:kenz_cake/models/review.dart';
+import 'package:kenz_cake/providers/auth_provider.dart';
 
 class FavoritesProvider with ChangeNotifier {
   final FirebaseService _firebaseService = FirebaseService();
+  final AuthProvider _authProvider;
   final List<Cakes> _favorites = [];
   bool _isLoading = false;
+
+  FavoritesProvider(this._authProvider) {
+    _authProvider.addListener(_onUserChanged);
+  }
+
+  void _onUserChanged() {
+    if (_authProvider.isAuthenticated && _authProvider.user != null) {
+      loadFavorites(_authProvider.user!.uid);
+    } else {
+      _favorites.clear();
+      notifyListeners();
+    }
+  }
 
   List<Cakes> get favorites => _favorites;
   bool get isLoading => _isLoading;
