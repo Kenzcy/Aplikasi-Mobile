@@ -23,6 +23,54 @@ class DeliveryAddressSelectionPageState
   bool _loaded = false;
   bool _defaultAddressSet = false;
 
+  void _confirmDeleteAddress(DeliveryAddress address) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text("Hapus Alamat"),
+          content: Text("Anda yakin ingin menghapus alamat ini?"),
+          actions: <Widget>[
+            TextButton(
+              child: Text("Batal"),
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+            ),
+            TextButton(
+              child: Text("Hapus", style: TextStyle(color: Colors.red)),
+              onPressed: () async {
+                Navigator.of(context).pop();
+                final authProvider =
+                    Provider.of<AuthProvider>(context, listen: false);
+                final deliveryProvider =
+                    Provider.of<DeliveryProvider>(context, listen: false);
+
+                if (authProvider.isAuthenticated && authProvider.user != null) {
+                  try {
+                    await deliveryProvider.removeDeliveryAddress(
+                        address.id, authProvider.user!.uid);
+                    if (mounted) {
+                      if (selectedAddress?.id == address.id) {
+                        setState(() {
+                          selectedAddress = null;
+                        });
+                      }
+                      deliveryProvider
+                          .loadDeliveryAddresses(authProvider.user!.uid);
+                    }
+                  } catch (e) {
+                    debugPrint("Error deleting address: $e");
+                  }
+                }
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -53,6 +101,34 @@ class DeliveryAddressSelectionPageState
           icon: Icon(Icons.arrow_back_ios, color: mainColor),
           onPressed: () => Navigator.pop(context),
         ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          final authProvider =
+              Provider.of<AuthProvider>(context, listen: false);
+          if (!authProvider.isAuthenticated) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Silakan login terlebih dahulu')),
+            );
+            return;
+          }
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => AddDeliveryAddressPage(),
+            ),
+          ).then((_) {
+            if (!mounted) return;
+            if (authProvider.user != null) {
+              final deliveryProvider =
+                  Provider.of<DeliveryProvider>(context, listen: false);
+              deliveryProvider.loadDeliveryAddresses(authProvider.user!.uid);
+            }
+          });
+        },
+        backgroundColor: mainColor,
+        tooltip: 'Tambah Alamat Baru',
+        child: Icon(Icons.add, color: Colors.white),
       ),
       body: Consumer<DeliveryProvider>(
         builder: (context, deliveryProvider, child) {
@@ -86,7 +162,6 @@ class DeliveryAddressSelectionPageState
                           builder: (context) => AddDeliveryAddressPage(),
                         ),
                       ).then((_) {
-                        // Refresh addresses after returning from add page
                         if (mounted) {
                           if (authProvider.isAuthenticated &&
                               authProvider.user != null) {
@@ -114,13 +189,11 @@ class DeliveryAddressSelectionPageState
             );
           }
 
-          // Auto-select the default address on first load
           if (!_defaultAddressSet && deliveryProvider.hasAddresses()) {
             final addresses = deliveryProvider.deliveryAddresses;
             final defaultAddress = addresses.firstWhere(
-              (addr) => addr.isDefault,
-              orElse: () => addresses.first,
-            );
+                (addr) => addr.isDefault,
+                orElse: () => addresses.first);
             _defaultAddressSet = true;
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted) {
@@ -151,10 +224,7 @@ class DeliveryAddressSelectionPageState
                         margin: EdgeInsets.only(bottom: 12),
                         padding: EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          
-                          color: isSelected
-                              ? mainColor
-                              : Colors.white,
+                          color: isSelected ? mainColor : Colors.white,
                           borderRadius: BorderRadius.circular(15),
                           border: Border.all(
                             color:
@@ -164,7 +234,6 @@ class DeliveryAddressSelectionPageState
                           boxShadow: isSelected
                               ? [
                                   BoxShadow(
-                                    
                                     color: mainColor,
                                     blurRadius: 10,
                                     offset: Offset(0, 5),
@@ -177,10 +246,7 @@ class DeliveryAddressSelectionPageState
                             Container(
                               padding: EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                
-                                color: isSelected
-                                    ? Colors.white
-                                    : mainColor,
+                                color: isSelected ? Colors.white : mainColor,
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
@@ -196,14 +262,16 @@ class DeliveryAddressSelectionPageState
                                 children: [
                                   Row(
                                     children: [
-                                      Text(
-                                        address.name,
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w600,
-                                          color: isSelected
-                                              ? Colors.white
-                                              : Colors.black87,
+                                      Flexible(
+                                        child: Text(
+                                          address.name,
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
+                                            color: isSelected
+                                                ? Colors.white
+                                                : Colors.black87,
+                                          ),
                                         ),
                                       ),
                                       if (address.isDefault)
@@ -212,9 +280,7 @@ class DeliveryAddressSelectionPageState
                                           padding: EdgeInsets.symmetric(
                                               horizontal: 6, vertical: 2),
                                           decoration: BoxDecoration(
-                                            color: isSelected
-                                                ? mainColor
-                                                : mainColor,
+                                            color: mainColor,
                                             borderRadius:
                                                 BorderRadius.circular(10),
                                           ),
@@ -223,9 +289,57 @@ class DeliveryAddressSelectionPageState
                                             style: TextStyle(
                                               fontSize: 10,
                                               color: Colors.white,
-                                              fontWeight: FontWeight.w500,
                                             ),
                                           ),
+                                        ),
+                                      Spacer(),
+                                      if (!isSelected)
+                                        Row(
+                                          children: [
+                                            IconButton(
+                                              icon: Icon(Icons.edit,
+                                                  color: mainColor, size: 20),
+                                              onPressed: () {
+                                                final authProvider =
+                                                    Provider.of<AuthProvider>(
+                                                        context,
+                                                        listen: false);
+                                                final deliveryProvider =
+                                                    Provider.of<
+                                                            DeliveryProvider>(
+                                                        context,
+                                                        listen: false);
+                                                Navigator.push(
+                                                  context,
+                                                  MaterialPageRoute(
+                                                    builder: (context) =>
+                                                        AddDeliveryAddressPage(
+                                                      addressToEdit: address,
+                                                    ),
+                                                  ),
+                                                ).then((_) {
+                                                  if (mounted) {
+                                                    if (authProvider
+                                                            .isAuthenticated &&
+                                                        authProvider.user !=
+                                                            null) {
+                                                      deliveryProvider
+                                                          .loadDeliveryAddresses(
+                                                              authProvider
+                                                                  .user!.uid);
+                                                    }
+                                                  }
+                                                });
+                                              },
+                                            ),
+                                            IconButton(
+                                              icon: Icon(Icons.delete,
+                                                  color: mainColor, size: 20),
+                                              onPressed: () {
+                                                _confirmDeleteAddress(address);
+                                              },
+                                            ),
+                                          ],
                                         ),
                                     ],
                                   ),
@@ -233,7 +347,6 @@ class DeliveryAddressSelectionPageState
                                     '${address.address}, ${address.city}, ${address.postalCode}',
                                     style: TextStyle(
                                       fontSize: 14,
-                                      
                                       color: isSelected
                                           ? Colors.white
                                           : Colors.grey[600],
@@ -244,7 +357,6 @@ class DeliveryAddressSelectionPageState
                                     address.phone,
                                     style: TextStyle(
                                       fontSize: 14,
-                                      
                                       color: isSelected
                                           ? Colors.white
                                           : Colors.grey[600],
@@ -256,7 +368,7 @@ class DeliveryAddressSelectionPageState
                             if (isSelected)
                               Icon(
                                 Icons.check_circle,
-                                color: mainColor,
+                                color: Colors.white,
                                 size: 24,
                               ),
                           ],
@@ -266,95 +378,42 @@ class DeliveryAddressSelectionPageState
                   },
                 ),
               ),
+
+              // ---------------------------
+              // FOOTER CONTAINER (YANG HILANG)
+              // ---------------------------
               Container(
-                padding: EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  boxShadow: [
-                    BoxShadow(
-                      
-                      color: Colors.black.withAlpha(25),
-                      blurRadius: 15,
-                      offset: Offset(0, -6),
+                padding: EdgeInsets.all(16),
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: selectedAddress == null
+                      ? null
+                      : () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => PaymentMethodPage(
+                                deliveryAddress:
+                                    selectedAddress!, // WAJIB karena required
+                                totalAmount: widget.totalAmount,
+                              ),
+                            ),
+                          );
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: mainColor,
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () {
-                              final authProvider = Provider.of<AuthProvider>(
-                                  context,
-                                  listen: false);
-                              final deliveryProvider =
-                                  Provider.of<DeliveryProvider>(context,
-                                      listen: false);
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      AddDeliveryAddressPage(),
-                                ),
-                              ).then((_) {
-                                // Refresh addresses after returning from add page
-                                if (mounted) {
-                                  if (authProvider.isAuthenticated &&
-                                      authProvider.user != null) {
-                                    deliveryProvider.loadDeliveryAddresses(
-                                        authProvider.user!.uid);
-                                  }
-                                }
-                              });
-                            },
-                            style: OutlinedButton.styleFrom(
-                              side: BorderSide(color: mainColor),
-                              padding: EdgeInsets.symmetric(vertical: 15),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                            ),
-                            child: Text(
-                              'Tambah Alamat Baru',
-                              style: TextStyle(
-                                color: mainColor,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: 16),
-                        Expanded(
-                          child: ElevatedButton(
-                            onPressed: selectedAddress != null
-                                ? _continueToPayment
-                                : null,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: selectedAddress != null
-                                  ? mainColor
-                                  : Colors.grey,
-                              padding: EdgeInsets.symmetric(vertical: 15),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              elevation: 6,
-                            ),
-                            child: Text(
-                              'Lanjutkan',
-                              style: TextStyle(
-                                fontSize: 16,
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                  ),
+                  child: Text(
+                    "Lanjut ke Pembayaran",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
                     ),
-                  ],
+                  ),
                 ),
               ),
             ],
@@ -362,19 +421,5 @@ class DeliveryAddressSelectionPageState
         },
       ),
     );
-  }
-
-  void _continueToPayment() {
-    if (selectedAddress != null && mounted) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => PaymentMethodPage(
-            totalAmount: widget.totalAmount,
-            deliveryAddress: selectedAddress!,
-          ),
-        ),
-      );
-    }
   }
 }

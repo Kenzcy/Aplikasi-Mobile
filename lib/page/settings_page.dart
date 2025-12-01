@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:kenz_cake/core/color.dart';
 import 'package:kenz_cake/providers/auth_provider.dart';
+import 'package:kenz_cake/page/delivery_address_management_page.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -19,6 +20,7 @@ class SettingsPageState extends State<SettingsPage> {
   String language = 'English';
   String deliveryAddress = '';
   String paymentMethod = '';
+  bool _isLoggingOut = false;
 
   @override
   Widget build(BuildContext context) {
@@ -135,6 +137,29 @@ class SettingsPageState extends State<SettingsPage> {
               child: Column(
                 children: [
                   _buildSettingTile(
+                    icon: Icons.person_outline,
+                    title: 'Edit Profile',
+                    trailing: Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () async {
+                      final authProvider =
+                          Provider.of<AuthProvider>(context, listen: false);
+                      final result = await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => EditProfilePage(
+                            currentName: authProvider.user?.displayName ?? '',
+                            currentEmail: authProvider.user?.email ?? '',
+                          ),
+                        ),
+                      );
+                      if (result != null) {
+                        // Refresh the user data
+                        setState(() {});
+                      }
+                    },
+                  ),
+                  _buildDivider(),
+                  _buildSettingTile(
                     icon: Icons.notifications_outlined,
                     title: 'Notifications',
                     trailing: Switch(
@@ -192,22 +217,15 @@ class SettingsPageState extends State<SettingsPage> {
                   _buildSettingTile(
                     icon: Icons.location_on_outlined,
                     title: 'Delivery Address',
-                    subtitle:
-                        deliveryAddress.isNotEmpty ? deliveryAddress : null,
+                    subtitle: null,
                     trailing: Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () async {
-                      final result = await Navigator.push(
+                    onTap: () {
+                      Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => DeliveryAddressPage(
-                              currentAddress: deliveryAddress),
+                          builder: (_) => DeliveryAddressManagementPage(),
                         ),
                       );
-                      if (result != null) {
-                        setState(() {
-                          deliveryAddress = result;
-                        });
-                      }
                     },
                   ),
                   _buildDivider(),
@@ -285,12 +303,78 @@ class SettingsPageState extends State<SettingsPage> {
 
             // Single Logout Button at the Bottom
             ElevatedButton(
-              onPressed: () async {
-                final authProvider =
-                    Provider.of<AuthProvider>(context, listen: false);
-                await authProvider.signOut();
-                if (!mounted) return;
-              },
+              onPressed: _isLoggingOut
+                  ? null
+                  : () async {
+                      setState(() {
+                        _isLoggingOut = true;
+                      });
+                      final authProvider =
+                          Provider.of<AuthProvider>(context, listen: false);
+                      try {
+                        // debug log
+                        // ignore: avoid_print
+                        print('Attempting signOut...');
+                        final success = await authProvider.signOut();
+                        // debug log
+                        // ignore: avoid_print
+                        print('signOut completed: $success');
+                        if (!context.mounted) return;
+                        if (success) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Logged out')),
+                          );
+                          // Use a no-transition route to avoid Hero conflicts during navigation
+                          Navigator.of(context).pushAndRemoveUntil(
+                            PageRouteBuilder(
+                              pageBuilder:
+                                  (context, animation, secondaryAnimation) =>
+                                      const SizedBox.shrink(),
+                              transitionsBuilder: (context, a1, a2, child) =>
+                                  const SizedBox.shrink(),
+                              transitionDuration: Duration.zero,
+                              reverseTransitionDuration: Duration.zero,
+                            ),
+                            (route) => false,
+                          );
+                          // then immediately push the login route without animation
+                          Navigator.of(context)
+                              .pushReplacement(PageRouteBuilder(
+                            pageBuilder:
+                                (context, animation, secondaryAnimation) =>
+                                    const SizedBox.shrink(),
+                            transitionDuration: Duration.zero,
+                            reverseTransitionDuration: Duration.zero,
+                          ));
+                          // Finally navigate to named login to ensure app route handling
+                          Navigator.pushNamedAndRemoveUntil(
+                            context,
+                            '/login',
+                            (route) => false,
+                          );
+                        } else {
+                          // use provider errorMessage if available
+                          final msg =
+                              authProvider.errorMessage ?? 'Logout gagal';
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(msg)),
+                          );
+                          setState(() {
+                            _isLoggingOut = false;
+                          });
+                        }
+                      } catch (e) {
+                        // ignore: avoid_print
+                        print('signOut error: $e');
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Logout gagal: $e')),
+                        );
+                        setState(() {
+                          _isLoggingOut = false;
+                        });
+                      }
+                    },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red,
                 minimumSize: Size(double.infinity, 50),
@@ -298,14 +382,23 @@ class SettingsPageState extends State<SettingsPage> {
                   borderRadius: BorderRadius.circular(15),
                 ),
               ),
-              child: Text(
-                'Logout',
-                style: TextStyle(
-                  fontSize: 18,
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+              child: _isLoggingOut
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : Text(
+                      'Logout',
+                      style: TextStyle(
+                        fontSize: 18,
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
             ),
           ],
         ),
@@ -525,89 +618,6 @@ class LanguageSelectPageState extends State<LanguageSelectPage> {
   }
 }
 
-// ===== Delivery Address Page =====
-class DeliveryAddressPage extends StatefulWidget {
-  final String currentAddress;
-  const DeliveryAddressPage({super.key, required this.currentAddress});
-
-  @override
-  DeliveryAddressPageState createState() => DeliveryAddressPageState();
-}
-
-class DeliveryAddressPageState extends State<DeliveryAddressPage> {
-  final _formKey = GlobalKey<FormState>();
-  late TextEditingController addressController;
-
-  @override
-  void initState() {
-    super.initState();
-    addressController = TextEditingController(text: widget.currentAddress);
-  }
-
-  @override
-  void dispose() {
-    addressController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Delivery Address'),
-        backgroundColor: mainColor,
-      ),
-      body: Padding(
-        padding: EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            children: [
-              TextFormField(
-                controller: addressController,
-                maxLines: 4,
-                decoration: InputDecoration(
-                  labelText: 'Full Address',
-                  border: OutlineInputBorder(),
-                  hintText: 'Enter your delivery address',
-                ),
-                validator: (val) {
-                  if (val == null || val.trim().isEmpty) {
-                    return 'Please enter your address';
-                  }
-                  return null;
-                },
-              ),
-              Spacer(),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
-                    if (_formKey.currentState!.validate()) {
-                      Navigator.pop(context, addressController.text.trim());
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: mainColor,
-                    minimumSize: Size(double.infinity, 50),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: Text(
-                    'Save',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 // ===== Payment Methods Page =====
 class PaymentMethodsPage extends StatefulWidget {
   final String currentPayment;
@@ -790,6 +800,127 @@ class HelpSupportPage extends StatelessWidget {
           'For help and support, please contact us at support@sweetdelights.com or call +1234567890.\n\n'
           'You can also visit our FAQ page on our website for common questions and answers.',
           style: TextStyle(fontSize: 16),
+        ),
+      ),
+    );
+  }
+}
+
+// ===== Edit Profile Page =====
+class EditProfilePage extends StatefulWidget {
+  final String currentName;
+  final String currentEmail;
+  const EditProfilePage(
+      {super.key, required this.currentName, required this.currentEmail});
+
+  @override
+  EditProfilePageState createState() => EditProfilePageState();
+}
+
+class EditProfilePageState extends State<EditProfilePage> {
+  final _formKey = GlobalKey<FormState>();
+  late TextEditingController nameController;
+  late TextEditingController emailController;
+
+  @override
+  void initState() {
+    super.initState();
+    nameController = TextEditingController(text: widget.currentName);
+    emailController = TextEditingController(text: widget.currentEmail);
+  }
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    emailController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Edit Profile'),
+        backgroundColor: mainColor,
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(16),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              TextFormField(
+                controller: nameController,
+                decoration: InputDecoration(
+                  labelText: 'Display Name',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (val) {
+                  if (val == null || val.trim().isEmpty) {
+                    return 'Please enter your name';
+                  }
+                  return null;
+                },
+              ),
+              SizedBox(height: 16),
+              TextFormField(
+                controller: emailController,
+                decoration: InputDecoration(
+                  labelText: 'Email',
+                  border: OutlineInputBorder(),
+                ),
+                enabled:
+                    false, // Email cannot be changed easily in Firebase Auth
+                validator: (val) {
+                  if (val == null || val.trim().isEmpty) {
+                    return 'Please enter your email';
+                  }
+                  return null;
+                },
+              ),
+              Spacer(),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () async {
+                    if (_formKey.currentState!.validate()) {
+                      final authProvider =
+                          Provider.of<AuthProvider>(context, listen: false);
+                      try {
+                        await authProvider.user
+                            ?.updateDisplayName(nameController.text.trim());
+                        await authProvider.user?.reload();
+                        if (!context.mounted) return;
+                        // Note: Email update requires re-authentication, so we skip it for now
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                              content: Text('Profile updated successfully')),
+                        );
+                        Navigator.pop(context, true);
+                      } catch (e) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                              content: Text('Failed to update profile: $e')),
+                        );
+                      }
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: mainColor,
+                    minimumSize: Size(double.infinity, 50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Text(
+                    'Save',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

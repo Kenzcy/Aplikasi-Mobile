@@ -11,6 +11,10 @@ class DeliveryProvider with ChangeNotifier {
 
   DeliveryProvider(this._authProvider) {
     _authProvider.addListener(_onUserChanged);
+    // Load addresses immediately if user is already authenticated
+    if (_authProvider.isAuthenticated && _authProvider.user != null) {
+      loadDeliveryAddresses(_authProvider.user!.uid);
+    }
   }
 
   void _onUserChanged() {
@@ -18,6 +22,7 @@ class DeliveryProvider with ChangeNotifier {
       loadDeliveryAddresses(_authProvider.user!.uid);
     } else {
       _deliveryAddresses.clear();
+      _isLoading = false;
       notifyListeners();
     }
   }
@@ -59,6 +64,29 @@ class DeliveryProvider with ChangeNotifier {
       // ignore: avoid_print
       print('Failed to add delivery address: $e');
       // Re-throw the exception to be caught in the UI layer if needed
+      rethrow;
+    }
+  }
+
+  Future<void> updateDeliveryAddress(
+      DeliveryAddress address, String userId) async {
+    try {
+      await _firebaseService.updateDeliveryAddress(userId, address);
+
+      _deliveryAddresses = _deliveryAddresses.map((addr) {
+        if (addr.id == address.id) {
+          return address;
+        } else if (address.isDefault) {
+          // If the updated address is now default, other addresses should not be default
+          return addr.copyWith(isDefault: false);
+        }
+        return addr;
+      }).toList();
+
+      notifyListeners();
+    } catch (e) {
+      // ignore: avoid_print
+      print('Failed to update delivery address: $e');
       rethrow;
     }
   }

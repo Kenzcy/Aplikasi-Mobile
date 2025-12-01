@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:kenz_cake/models/cart_item.dart';
 import 'package:kenz_cake/models/delivery_address.dart';
 import 'package:kenz_cake/models/payment_account.dart';
@@ -24,8 +25,37 @@ class FirebaseService {
         email: email, password: password);
   }
 
+  Future<UserCredential> signInWithGoogle() async {
+    final GoogleSignIn googleSignIn = GoogleSignIn();
+    final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
+    if (googleUser == null) {
+      throw FirebaseAuthException(
+          code: 'ERROR_ABORTED_BY_USER', message: 'Sign in aborted by user');
+    }
+    final GoogleSignInAuthentication googleAuth =
+        await googleUser.authentication;
+    final AuthCredential credential = GoogleAuthProvider.credential(
+      accessToken: googleAuth.accessToken,
+      idToken: googleAuth.idToken,
+    );
+    return await _auth.signInWithCredential(credential);
+  }
+
   Future<void> signOut() async {
-    await _auth.signOut();
+    try {
+      await _auth.signOut();
+    } catch (e) {
+      // ignore sign-out errors from FirebaseAuth but log for debugging
+      // ignore: avoid_print
+      print('FirebaseAuth.signOut error: $e');
+    }
+    try {
+      await GoogleSignIn().signOut();
+    } catch (e) {
+      // ignore sign-out errors from GoogleSignIn but log for debugging
+      // ignore: avoid_print
+      print('GoogleSignIn.signOut error: $e');
+    }
   }
 
   // Cakes data methods
@@ -350,6 +380,38 @@ class FirebaseService {
       }
 
       await deliveryRef.update({'addresses': addresses});
+    }
+  }
+
+  Future<void> updateDeliveryAddress(
+      String userId, DeliveryAddress updatedAddress) async {
+    final deliveryRef =
+        _firestore.collection('user_delivery_addresses').doc(userId);
+    final deliveryDoc = await deliveryRef.get();
+
+    if (deliveryDoc.exists) {
+      final deliveryData = deliveryDoc.data() as Map<String, dynamic>;
+      List<Map<String, dynamic>> addresses =
+          List<Map<String, dynamic>>.from(deliveryData['addresses'] ?? []);
+
+      final index =
+          addresses.indexWhere((addr) => addr['id'] == updatedAddress.id);
+      if (index != -1) {
+        // If the updated address is set as default, ensure others are not
+        if (updatedAddress.isDefault) {
+          for (var i = 0; i < addresses.length; i++) {
+            if (i != index) {
+              addresses[i]['isDefault'] = false;
+            }
+          }
+        }
+        addresses[index] = updatedAddress.toMap();
+        await deliveryRef.update({'addresses': addresses});
+      } else {
+        // Handle case where address to update is not found (e.g., log error)
+        // ignore: avoid_print
+        print('Address with ID ${updatedAddress.id} not found for update.');
+      }
     }
   }
 

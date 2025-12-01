@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'firebase_options.dart';
 
 import 'page/splash_screen.dart';
@@ -26,6 +27,10 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
+  // Initialize Firebase Analytics
+  final FirebaseAnalytics analytics = FirebaseAnalytics.instance;
+  await analytics.logAppOpen();
+
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -48,15 +53,14 @@ class MyApp extends StatelessWidget {
       providers: [
         // AuthProvider dibuat terlebih dahulu
         ChangeNotifierProvider(create: (_) => AuthProvider()),
-        
+
         // Provider yang TIDAK bergantung pada AuthProvider
         ChangeNotifierProvider(create: (_) => PaymentProvider()),
-        
+
         // Provider yang bergantung pada AuthProvider
         ChangeNotifierProxyProvider<AuthProvider, CartProvider>(
-          create: (context) => CartProvider(
-            Provider.of<AuthProvider>(context, listen: false)
-          ),
+          create: (context) =>
+              CartProvider(Provider.of<AuthProvider>(context, listen: false)),
           update: (context, authProvider, cartProvider) {
             if (cartProvider == null) {
               return CartProvider(authProvider);
@@ -65,11 +69,10 @@ class MyApp extends StatelessWidget {
             return cartProvider;
           },
         ),
-        
+
         ChangeNotifierProxyProvider<AuthProvider, FavoritesProvider>(
           create: (context) => FavoritesProvider(
-            Provider.of<AuthProvider>(context, listen: false)
-          ),
+              Provider.of<AuthProvider>(context, listen: false)),
           update: (context, authProvider, favoritesProvider) {
             if (favoritesProvider == null) {
               return FavoritesProvider(authProvider);
@@ -78,11 +81,10 @@ class MyApp extends StatelessWidget {
             return favoritesProvider;
           },
         ),
-        
+
         ChangeNotifierProxyProvider<AuthProvider, DeliveryProvider>(
           create: (context) => DeliveryProvider(
-            Provider.of<AuthProvider>(context, listen: false)
-          ),
+              Provider.of<AuthProvider>(context, listen: false)),
           update: (context, authProvider, deliveryProvider) {
             if (deliveryProvider == null) {
               return DeliveryProvider(authProvider);
@@ -91,11 +93,10 @@ class MyApp extends StatelessWidget {
             return deliveryProvider;
           },
         ),
-        
+
         ChangeNotifierProxyProvider<AuthProvider, OrderProvider>(
-          create: (context) => OrderProvider(
-            Provider.of<AuthProvider>(context, listen: false)
-          ),
+          create: (context) =>
+              OrderProvider(Provider.of<AuthProvider>(context, listen: false)),
           update: (context, authProvider, orderProvider) {
             if (orderProvider == null) {
               return OrderProvider(authProvider);

@@ -6,7 +6,9 @@ import 'package:kenz_cake/providers/delivery_provider.dart';
 import 'package:kenz_cake/providers/auth_provider.dart';
 
 class AddDeliveryAddressPage extends StatefulWidget {
-  const AddDeliveryAddressPage({super.key});
+  final DeliveryAddress? addressToEdit;
+
+  const AddDeliveryAddressPage({super.key, this.addressToEdit});
 
   @override
   AddDeliveryAddressPageState createState() => AddDeliveryAddressPageState();
@@ -21,6 +23,23 @@ class AddDeliveryAddressPageState extends State<AddDeliveryAddressPage> {
   final _postalCodeController = TextEditingController();
   bool _isDefault = false;
   bool _isLoading = false;
+  bool _isEditing = false;
+  String? _currentAddressId;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.addressToEdit != null) {
+      _isEditing = true;
+      _currentAddressId = widget.addressToEdit!.id;
+      _nameController.text = widget.addressToEdit!.name;
+      _phoneController.text = widget.addressToEdit!.phone;
+      _addressController.text = widget.addressToEdit!.address;
+      _cityController.text = widget.addressToEdit!.city;
+      _postalCodeController.text = widget.addressToEdit!.postalCode;
+      _isDefault = widget.addressToEdit!.isDefault;
+    }
+  }
 
   @override
   void dispose() {
@@ -40,7 +59,7 @@ class AddDeliveryAddressPageState extends State<AddDeliveryAddressPage> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: Text(
-          'Tambah Alamat Pengiriman',
+          _isEditing ? 'Edit Alamat Pengiriman' : 'Tambah Alamat Pengiriman',
           style: TextStyle(color: mainColor, fontWeight: FontWeight.bold),
         ),
         leading: IconButton(
@@ -203,7 +222,7 @@ class AddDeliveryAddressPageState extends State<AddDeliveryAddressPage> {
                   child: _isLoading
                       ? CircularProgressIndicator(color: Colors.white)
                       : Text(
-                          'Simpan Alamat',
+                          _isEditing ? 'Update Alamat' : 'Simpan Alamat',
                           style: TextStyle(
                             fontSize: 18,
                             color: Colors.white,
@@ -231,17 +250,23 @@ class AddDeliveryAddressPageState extends State<AddDeliveryAddressPage> {
       final deliveryProvider =
           Provider.of<DeliveryProvider>(context, listen: false);
 
-      if (authProvider.user == null) {
+      // Check if user is authenticated (works for both new and existing users)
+      if (!authProvider.isAuthenticated || authProvider.user == null) {
         if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('User tidak terautentikasi')),
+            SnackBar(content: Text('Silakan login terlebih dahulu')),
           );
         }
         return;
       }
 
-      final newAddress = DeliveryAddress(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
+      final DeliveryAddress address = DeliveryAddress(
+        id: _isEditing
+            ? _currentAddressId!
+            : DateTime.now().millisecondsSinceEpoch.toString(),
         name: _nameController.text.trim(),
         phone: _phoneController.text.trim(),
         address: _addressController.text.trim(),
@@ -250,20 +275,33 @@ class AddDeliveryAddressPageState extends State<AddDeliveryAddressPage> {
         isDefault: _isDefault,
       );
 
-      await deliveryProvider.addDeliveryAddress(
-          newAddress, authProvider.user!.uid);
+      if (_isEditing) {
+        await deliveryProvider.updateDeliveryAddress(
+            address, authProvider.user!.uid);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Alamat berhasil diperbarui')),
+          );
+        }
+      } else {
+        await deliveryProvider.addDeliveryAddress(
+            address, authProvider.user!.uid);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Alamat berhasil ditambahkan')),
+          );
+        }
+      }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Alamat berhasil ditambahkan')),
-        );
-
         Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal menambahkan alamat: $e')),
+          SnackBar(
+              content: Text(
+                  'Gagal ${_isEditing ? 'memperbarui' : 'menambahkan'} alamat: $e')),
         );
       }
     } finally {
