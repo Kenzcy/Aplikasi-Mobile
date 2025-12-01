@@ -15,6 +15,7 @@ import 'providers/favorites_provider.dart';
 import 'package:kenz_cake/providers/delivery_provider.dart';
 import 'package:kenz_cake/providers/payment_provider.dart';
 import 'package:kenz_cake/providers/auth_provider.dart';
+import 'package:kenz_cake/providers/order_provider.dart';
 import 'core/firebase_service.dart';
 
 void main() async {
@@ -35,7 +36,7 @@ void main() async {
   final firebaseService = FirebaseService();
   await firebaseService.initializeCakesData();
 
-  runApp(MyApp());
+  runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
@@ -50,19 +51,21 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => FavoritesProvider()),
         ChangeNotifierProvider(create: (_) => PaymentProvider()),
         ChangeNotifierProvider(create: (_) => DeliveryProvider()),
+        ChangeNotifierProvider(create: (_) => OrderProvider()),
       ],
       child: MaterialApp(
         title: 'Kenz Cake',
         theme: ThemeData(
           primarySwatch: Colors.blue,
         ),
+        debugShowCheckedModeBanner: false,
         initialRoute: '/',
         routes: {
-          '/': (context) => SplashScreen(),
-          '/home': (context) => HomePage(),
-          '/login': (context) => LoginPage(),
+          '/': (context) => const SplashScreen(),
+          '/home': (context) => const HomePage(),
+          '/login': (context) => const LoginPage(),
           '/signup': (context) => SignupPage(),
-          '/walkthrough': (context) => WalkthroughScreen(),
+          '/walkthrough': (context) => const WalkthroughScreen(),
         },
       ),
     );

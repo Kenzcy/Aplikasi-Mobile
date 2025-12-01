@@ -132,7 +132,7 @@ class DetailPageState extends State<DetailPage> with TickerProviderStateMixin {
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.1),
+                                color: Colors.black.withAlpha(25),
                                 blurRadius: 10,
                                 offset: Offset(0, -5),
                               ),
@@ -453,8 +453,7 @@ class DetailPageState extends State<DetailPage> with TickerProviderStateMixin {
                                         final authProvider =
                                             Provider.of<AuthProvider>(context,
                                                 listen: false);
-                                        final navigator = Navigator.of(context);
-                                        if (authProvider.isAuthenticated &&
+                                                                                if (authProvider.isAuthenticated &&
                                             authProvider.user != null) {
                                           try {
                                             await context
@@ -534,7 +533,7 @@ class DetailPageState extends State<DetailPage> with TickerProviderStateMixin {
               borderRadius: BorderRadius.circular(15),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
+                  color: Colors.black.withAlpha(25),
                   blurRadius: 10,
                   offset: Offset(0, 2),
                 ),
@@ -553,7 +552,7 @@ class DetailPageState extends State<DetailPage> with TickerProviderStateMixin {
                   borderRadius: BorderRadius.circular(15),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
+                      color: Colors.black.withAlpha(25),
                       blurRadius: 10,
                       offset: Offset(0, 2),
                     ),
@@ -573,7 +572,7 @@ class DetailPageState extends State<DetailPage> with TickerProviderStateMixin {
                   borderRadius: BorderRadius.circular(15),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
+                      color: Colors.black.withAlpha(25),
                       blurRadius: 10,
                       offset: Offset(0, 2),
                     ),

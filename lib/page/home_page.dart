@@ -15,6 +15,7 @@ import 'package:kenz_cake/widget/category_btn.dart';
 import 'package:kenz_cake/widget/item_card.dart';
 import 'package:kenz_cake/page/chat_page.dart';
 import 'package:kenz_cake/widget/item_list_card.dart';
+import 'package:kenz_cake/page/purchase_details_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -394,6 +395,16 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         );
                 },
               ),
+            ),
+            ListTile(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PurchaseDetailsPage()),
+                );
+              },
+              leading: const Icon(Icons.receipt_long),
+              title: const Text('Rincian Pembelian'),
             ),
             ListTile(
               onTap: () => Navigator.push(

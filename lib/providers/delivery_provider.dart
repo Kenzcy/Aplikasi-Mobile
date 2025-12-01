@@ -40,20 +40,6 @@ class DeliveryProvider with ChangeNotifier {
       DeliveryAddress address, String userId) async {
     try {
       await _firebaseService.addDeliveryAddress(userId, address);
-
-      // Create a new list for immutability
-      List<DeliveryAddress> updatedAddresses = List.from(_deliveryAddresses);
-
-      // If the new address is default, make sure no other address is.
-      if (address.isDefault) {
-        updatedAddresses = updatedAddresses
-            .map((addr) => addr.copyWith(isDefault: false))
-            .toList();
-      }
-
-      updatedAddresses.add(address);
-      _deliveryAddresses = updatedAddresses;
-      notifyListeners();
     } catch (e) {
       // ignore: avoid_print
       print('Failed to add delivery address: $e');

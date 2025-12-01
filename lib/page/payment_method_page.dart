@@ -2,13 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:kenz_cake/core/color.dart';
+import 'package:kenz_cake/models/delivery_address.dart';
 import 'package:kenz_cake/providers/cart_provider.dart';
 import 'package:kenz_cake/providers/auth_provider.dart';
+import 'package:kenz_cake/providers/order_provider.dart';
+import 'package:kenz_cake/page/purchase_details_page.dart';
 
 class PaymentMethodPage extends StatefulWidget {
   final double totalAmount;
+  final DeliveryAddress deliveryAddress;
 
-  const PaymentMethodPage({super.key, required this.totalAmount});
+  const PaymentMethodPage(
+      {super.key, required this.totalAmount, required this.deliveryAddress});
 
   @override
   PaymentMethodPageState createState() => PaymentMethodPageState();
@@ -72,7 +77,7 @@ class PaymentMethodPageState extends State<PaymentMethodPage> {
                       borderRadius: BorderRadius.circular(15),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(),
+                          color: Colors.black.withValues(alpha: 0.1),
                           blurRadius: 10,
                           offset: Offset(0, 5),
                         ),
@@ -92,8 +97,7 @@ class PaymentMethodPageState extends State<PaymentMethodPage> {
                         SizedBox(height: 15),
                         _buildSummaryRow('Subtotal',
                             context.read<CartProvider>().totalAmount),
-                        _buildSummaryRow('Shipping Fee', 5000.0),
-                        _buildSummaryRow('Discount', -3000.0),
+                        _buildSummaryRow('Shipping Fee', 15000.0),
                         Divider(height: 20, thickness: 1),
                         _buildSummaryRow('Total', widget.totalAmount,
                             isTotal: true),
@@ -126,7 +130,7 @@ class PaymentMethodPageState extends State<PaymentMethodPage> {
               color: Colors.white,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(),
+                  color: Colors.black.withValues(alpha: 0.1),
                   blurRadius: 15,
                   offset: Offset(0, -6),
                 ),
@@ -148,7 +152,6 @@ class PaymentMethodPageState extends State<PaymentMethodPage> {
                   fontSize: 18,
                   color: Colors.white,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 1.1,
                 ),
               ),
             ),
@@ -168,8 +171,8 @@ class PaymentMethodPageState extends State<PaymentMethodPage> {
             label,
             style: TextStyle(
               fontSize: isTotal ? 16 : 14,
-              fontWeight: isTotal ? FontWeight.w700 : FontWeight.w500,
-              color: isTotal ? Colors.black87 : Colors.black54,
+              fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
+              color: isTotal ? Colors.black87 : Colors.grey[700],
             ),
           ),
           Text(
@@ -178,7 +181,7 @@ class PaymentMethodPageState extends State<PaymentMethodPage> {
                 .format(amount.abs()),
             style: TextStyle(
               fontSize: isTotal ? 16 : 14,
-              fontWeight: isTotal ? FontWeight.w700 : FontWeight.w600,
+              fontWeight: isTotal ? FontWeight.bold : FontWeight.w600,
               color: isTotal ? mainColor : Colors.black87,
             ),
           ),
@@ -200,28 +203,33 @@ class PaymentMethodPageState extends State<PaymentMethodPage> {
         margin: EdgeInsets.only(bottom: 12),
         padding: EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: isSelected ? mainColor.withValues() : Colors.white,
+          color: isSelected ? mainColor : Colors.white,
           borderRadius: BorderRadius.circular(15),
           border: Border.all(
             color: isSelected ? mainColor : Colors.grey.shade300,
-            width: isSelected ? 2 : 1,
+            width: isSelected ? 2 : 1.5,
           ),
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: mainColor.withValues(),
+                    color: mainColor.withValues(alpha: 0.3),
                     blurRadius: 10,
                     offset: Offset(0, 5),
                   ),
                 ]
-              : null,
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                  )
+                ],
         ),
         child: Row(
           children: [
             Container(
               padding: EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isSelected ? Colors.white : mainColor.withValues(),
+                color: isSelected ? Colors.white : mainColor,
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -266,16 +274,16 @@ class PaymentMethodPageState extends State<PaymentMethodPage> {
     );
   }
 
-  void _processPayment() {
+  void _processPayment() async {
     // Show loading dialog
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
-        return AlertDialog(
+        return const AlertDialog(
           content: Row(
             children: [
-              CircularProgressIndicator(color: mainColor),
+              CircularProgressIndicator(),
               SizedBox(width: 20),
               Text('Processing payment...'),
             ],
@@ -285,74 +293,134 @@ class PaymentMethodPageState extends State<PaymentMethodPage> {
     );
 
     // Simulate payment processing
-    Future.delayed(Duration(seconds: 2), () {
-      if (mounted) {
-        Navigator.of(context).pop(); // Close loading dialog
+    await Future.delayed(const Duration(seconds: 2));
 
-        // Clear cart and show success message
-        final authProvider = Provider.of<AuthProvider>(context, listen: false);
-        if (authProvider.isAuthenticated && authProvider.user != null) {
-          context.read<CartProvider>().clear(authProvider.user!.uid);
-        }
+    if (!mounted) return;
+    Navigator.of(context).pop(); // Close loading dialog
 
-        // Show success dialog
-        showDialog(
-          context: context,
-          builder: (BuildContext context) {
-            return AlertDialog(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(15),
-              ),
-              title: Icon(
-                Icons.check_circle,
-                color: Colors.green,
-                size: 50,
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Payment Successful!',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+    try {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final cartProvider = Provider.of<CartProvider>(context, listen: false);
+      final orderProvider = Provider.of<OrderProvider>(context, listen: false);
+
+      if (authProvider.isAuthenticated && authProvider.user != null) {
+        final bool success = await orderProvider.addOrder(
+          userId: authProvider.user!.uid,
+          items: cartProvider.items.values.toList(),
+          totalAmount: widget.totalAmount,
+          deliveryAddress: widget.deliveryAddress,
+          paymentMethod: selectedPaymentMethod,
+        );
+
+        if (success) {
+          await cartProvider.clear(authProvider.user!.uid);
+
+          // Show success dialog ONLY if order is successful
+          if (!mounted) return;
+          showDialog(
+            context: context,
+            builder: (BuildContext context) {
+              return AlertDialog(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                title: const Icon(
+                  Icons.check_circle,
+                  color: Colors.green,
+                  size: 50,
+                ),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'Payment Successful!',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-                  SizedBox(height: 10),
-                  Text(
-                    'Your order has been placed successfully. You will receive a confirmation email shortly.',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey[600],
+                    const SizedBox(height: 10),
+                    Text(
+                      'Your order has been placed successfully.',
+                      style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                      textAlign: TextAlign.center,
                     ),
-                    textAlign: TextAlign.center,
+                  ],
+                ),
+                actionsAlignment: MainAxisAlignment.center,
+                actions: [
+                  ElevatedButton(
+                    onPressed: () {
+                      if (!mounted) return;
+                      // Pop the success dialog
+                      Navigator.of(context).pop();
+                      // Navigate to purchase history
+                      Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute(
+                            builder: (context) => const PurchaseDetailsPage()),
+                        (route) => route.isFirst,
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: mainColor,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 30, vertical: 12),
+                    ),
+                    child: const Text('View My Orders',
+                        style: TextStyle(color: Colors.white)),
                   ),
                 ],
-              ),
-              actions: [
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.of(context).pop(); // Close success dialog
-                    Navigator.of(context).pushNamedAndRemoveUntil(
-                        '/home',
-                        (Route<dynamic> route) =>
-                            false); // Navigate to home page and clear stack
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: mainColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
+              );
+            },
+          );
+        } else {
+          if (!mounted) return;
+          showDialog(
+            context: context,
+            builder: (BuildContext context) {
+              return AlertDialog(
+                title: const Text('Payment Failed'),
+                content: const Text(
+                    'An error occurred while placing your order. Please try again.'),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      if (!mounted) return;
+                      Navigator.of(context).pop();
+                    },
+                    child: const Text('OK'),
                   ),
-                  child: Text('Continue Shopping'),
-                ),
-              ],
-            );
-          },
-        );
+                ],
+              );
+            },
+          );
+        }
       }
-    });
+    } catch (e) {
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        builder: (BuildContext context) {
+          return AlertDialog(
+            title: const Text('Payment Failed'),
+            content: Text(
+                'An error occurred while placing your order: ${e.toString()}'),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  if (!mounted) return;
+                  Navigator.of(context).pop();
+                },
+                child: const Text('OK'),
+              ),
+            ],
+          );
+        },
+      );
+    }
   }
 }

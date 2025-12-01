@@ -202,7 +202,7 @@ class DeliveryAddressSelectionPageState
                                           fontSize: 16,
                                           fontWeight: FontWeight.w600,
                                           color: isSelected
-                                              ? mainColor
+                                              ? Colors.white
                                               : Colors.black87,
                                         ),
                                       ),
@@ -229,14 +229,13 @@ class DeliveryAddressSelectionPageState
                                         ),
                                     ],
                                   ),
-                                  SizedBox(height: 4),
                                   Text(
                                     '${address.address}, ${address.city}, ${address.postalCode}',
                                     style: TextStyle(
                                       fontSize: 14,
                                       
                                       color: isSelected
-                                          ? mainColor
+                                          ? Colors.white
                                           : Colors.grey[600],
                                     ),
                                   ),
@@ -247,7 +246,7 @@ class DeliveryAddressSelectionPageState
                                       fontSize: 14,
                                       
                                       color: isSelected
-                                          ? mainColor
+                                          ? Colors.white
                                           : Colors.grey[600],
                                     ),
                                   ),
@@ -274,7 +273,7 @@ class DeliveryAddressSelectionPageState
                   boxShadow: [
                     BoxShadow(
                       
-                      color: Colors.black.withOpacity(0.1),
+                      color: Colors.black.withAlpha(25),
                       blurRadius: 15,
                       offset: Offset(0, -6),
                     ),
@@ -372,6 +371,7 @@ class DeliveryAddressSelectionPageState
         MaterialPageRoute(
           builder: (context) => PaymentMethodPage(
             totalAmount: widget.totalAmount,
+            deliveryAddress: selectedAddress!,
           ),
         ),
       );
